@@ -1,0 +1,49 @@
+.page {
+  width: min(100% - 32px, var(--page-width));
+  margin-inline: auto;
+  padding-block: 48px;
+}
+
+.hero {
+  max-width: 720px;
+  margin-bottom: 40px;
+}
+
+.hero h1 {
+  margin: 8px 0 12px;
+  color: var(--color-heading);
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+
+.eyebrow {
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dashboard {
+  display: grid;
+  gap: 24px;
+}
+
+@media (max-width: 640px) {
+  .page {
+    width: min(100% - 24px, var(--page-width));
+    padding-block: 28px;
+  }
+
+  .hero {
+    margin-bottom: 28px;
+  }
+}
