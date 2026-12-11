@@ -3,11 +3,7 @@ import * as d3 from "d3";
 import * as topojson from "topojson-client";
 import styles from "./WalmartGrowthMap.module.css";
 
-type WalmartRow = {
-  "0": string;
-  "1": string;
-  date: string;
-};
+type WalmartColumn = "0" | "1" | "date";
 
 type StorePoint = {
   x: number;
@@ -24,7 +20,33 @@ const WALMART_DATA_URL =
 const US_MAP_URL =
   "https://cdn.jsdelivr.net/npm/us-atlas@1/us/10m.json";
 
-export default function WalmartGrowthMap() {
+type WalmartGrowthMapProps = {
+  compact?: boolean;
+};
+
+let cachedWalmartAssetsPromise: Promise<
+  [d3.DSVRowArray<WalmartColumn>, unknown]
+> | null = null;
+
+function loadWalmartAssets(): Promise<
+  [d3.DSVRowArray<WalmartColumn>, unknown]
+> {
+  if (!cachedWalmartAssetsPromise) {
+    cachedWalmartAssetsPromise = Promise.all([
+      d3.tsv<WalmartColumn>(WALMART_DATA_URL),
+      d3.json(US_MAP_URL),
+    ]).catch((error) => {
+      cachedWalmartAssetsPromise = null;
+      throw error;
+    });
+  }
+
+  return cachedWalmartAssetsPromise;
+}
+
+export default function WalmartGrowthMap({
+  compact = false,
+}: WalmartGrowthMapProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const dotsRef = useRef<
@@ -56,10 +78,7 @@ export default function WalmartGrowthMap() {
         setLoading(true);
         setError("");
 
-        const [rows, usData] = await Promise.all([
-          d3.tsv<WalmartRow>(WALMART_DATA_URL),
-          d3.json(US_MAP_URL),
-        ]);
+        const [rows, usData] = await loadWalmartAssets();
 
         if (cancelled || !svgRef.current) return;
 
@@ -223,7 +242,7 @@ export default function WalmartGrowthMap() {
 
         if (!cancelled) {
           setDates(uniqueDates);
-          setSelectedIndex(0);
+          setSelectedIndex(compact ? uniqueDates.length - 1 : 0);
         }
       } catch (caughtError) {
         console.error(
@@ -258,7 +277,7 @@ export default function WalmartGrowthMap() {
 
       dotsRef.current = null;
     };
-  }, []);
+  }, [compact]);
 
   /*
    * Update visible Walmart locations when the date changes.
@@ -326,13 +345,28 @@ export default function WalmartGrowthMap() {
     setSelectedIndex(Number(event.target.value));
   }
 
+  if (compact) {
+    return (
+      <div className={styles.compactMap}>
+        {error ? (
+          <div className={styles.compactError}>{error}</div>
+        ) : (
+          <svg ref={svgRef} className={styles.compactSvg} />
+        )}
+
+        {loading && !error && (
+          <div className={styles.loading} role="status">
+            Loading map…
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <article className={styles.card}>
       <header className={styles.header}>
         <div>
-          <span className={styles.eyebrow}>
-            D3 + TopoJSON
-          </span>
 
           <h2>Walmart’s Growth</h2>
 
